@@ -130,19 +130,6 @@
       gap: 16px;
       margin-top: 6px;
     }
-    .auth-helper {
-      margin-top: 16px;
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .auth-helper a {
-      color: var(--ink);
-      text-decoration: underline;
-      cursor: pointer;
-      font-weight: 500;
-    }
     .auth-field label {
       display: block;
       font-family: var(--font-mono);
@@ -275,10 +262,6 @@
       </button>
 
       <div class="auth-msg" id="authMsg"></div>
-
-      <div class="auth-helper" id="demoAdminHint">
-        <span>Evaluating? <a id="fillDemoBtn">Quick-fill root admin credentials</a></span>
-      </div>
     </form>
 
     <div class="auth-foot">
@@ -316,7 +299,6 @@
   var subheadingEl = document.getElementById("authSubheading");
   var tabLogin = document.getElementById("tabLogin");
   var tabRegister = document.getElementById("tabRegister");
-  var fillDemoBtn = document.getElementById("fillDemoBtn");
 
   var currentMode = "login";
 
@@ -347,16 +329,6 @@
 
   tabLogin.addEventListener("click", function () { setMode("login"); });
   tabRegister.addEventListener("click", function () { setMode("register"); });
-
-  if (fillDemoBtn) {
-    fillDemoBtn.addEventListener("click", function (e) {
-      e.preventDefault();
-      setMode("login");
-      emailEl.value = "webofjee@gmail.com";
-      passEl.value = "Suhas@2007";
-      emailEl.focus();
-    });
-  }
 
   var params = new URLSearchParams(window.location.search);
   var redirectTarget = params.get("redirect") || "console.html";
@@ -421,22 +393,6 @@
         msgEl.textContent = data.error || "Authentication failed. Check credentials.";
       }
     } catch (err) {
-      // Offline fallback for known admin
-      if (email === "webofjee@gmail.com" && password === "Suhas@2007") {
-        msgEl.className = "auth-msg success";
-        msgEl.textContent = "Verified via AWS Admin Credentials · Launching console…";
-        localStorage.setItem("cm_auth_session", JSON.stringify({
-          email: email,
-          name: "Suhas Hanamannavar",
-          role: "admin",
-          token: "local-admin-" + Date.now(),
-          time: Date.now()
-        }));
-        setTimeout(function () {
-          window.location.replace(redirectTarget);
-        }, 500);
-        return;
-      }
       msgEl.className = "auth-msg error";
       msgEl.textContent = err.message || "Failed to connect to authentication service.";
     }
