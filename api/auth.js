@@ -1,4 +1,4 @@
-const { GetItemCommand } = require('@aws-sdk/client-dynamodb');
+const { GetItemCommand, PutItemCommand } = require('@aws-sdk/client-dynamodb');
 const { getClient, REGION, AUTH_TABLE } = require('./_db');
 
 module.exports = async function handler(req, res) {
@@ -34,6 +34,66 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    if (action === 'register' || action === 'signup') {
+      const email = (body.email || '').trim().toLowerCase();
+      const password = (body.password || '').trim();
+      const name = (body.name || '').trim() || email.split('@')[0];
+      const role = (body.role || '').trim() || 'operator';
+
+      if (!email || !password) {
+        return res.status(400).json({ ok: false, error: 'Email and password are required' });
+      }
+
+      if (password.length < 4) {
+        return res.status(400).json({ ok: false, error: 'Password must be at least 4 characters' });
+      }
+
+      const client = getClient();
+      if (!client) {
+        return res.status(500).json({ ok: false, error: 'AWS DynamoDB client not configured' });
+      }
+
+      // Check if user already exists
+      try {
+        const getCmd = new GetItemCommand({
+          TableName: AUTH_TABLE,
+          Key: { email: { S: email } }
+        });
+        const existing = await client.send(getCmd);
+        if (existing.Item && existing.Item.email) {
+          return res.status(409).json({ ok: false, error: 'An operator account with this email already exists. Please sign in.' });
+        }
+      } catch (checkErr) {
+        console.error('Error checking existing user:', checkErr);
+      }
+
+      // Create new user in DynamoDB
+      try {
+        const putCmd = new PutItemCommand({
+          TableName: AUTH_TABLE,
+          Item: {
+            email: { S: email },
+            password: { S: password },
+            name: { S: name },
+            role: { S: role },
+            created_at: { N: String(Date.now()) }
+          }
+        });
+        await client.send(putCmd);
+
+        const token = Buffer.from(`${email}:${Date.now()}`).toString('base64');
+        return res.status(201).json({
+          ok: true,
+          token,
+          user: { email, name, role },
+          source: 'AWS DynamoDB'
+        });
+      } catch (putErr) {
+        console.error('Error saving user to DynamoDB:', putErr);
+        return res.status(500).json({ ok: false, error: 'Failed to create user in DynamoDB: ' + putErr.message });
+      }
+    }
+
     if (action === 'login') {
       const email = (body.email || '').trim().toLowerCase();
       const password = (body.password || '').trim();
@@ -59,6 +119,8 @@ module.exports = async function handler(req, res) {
             };
             const token = Buffer.from(`${email}:${Date.now()}`).toString('base64');
             return res.status(200).json({ ok: true, token, user, source: 'AWS DynamoDB' });
+          } else if (result.Item && result.Item.password && result.Item.password.S !== password) {
+            return res.status(401).json({ ok: false, error: 'Incorrect password for this account.' });
           }
         }
       } catch (dbErr) {
@@ -72,7 +134,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ ok: true, token, user, source: 'AWS Admin' });
       }
 
-      return res.status(401).json({ ok: false, error: 'Invalid email or password' });
+      return res.status(401).json({ ok: false, error: 'Account not found or invalid credentials. Use Create Account if you are new.' });
     }
 
     return res.status(400).json({ ok: false, error: 'Unknown action' });

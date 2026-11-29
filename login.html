@@ -97,10 +97,51 @@
       border-radius: 50%;
       background: #28c840;
     }
+    .auth-tabs {
+      display: flex;
+      background: rgba(0, 0, 0, .05);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 22px;
+      gap: 4px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 9px 14px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 500;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all .2s ease;
+      text-align: center;
+    }
+    .auth-tab.active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    }
     .auth-form {
       display: grid;
       gap: 16px;
-      margin-top: 20px;
+      margin-top: 6px;
+    }
+    .auth-helper {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .auth-helper a {
+      color: var(--ink);
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 500;
     }
     .auth-field label {
       display: block;
@@ -201,29 +242,43 @@
   <div class="auth-card">
     <div class="auth-head">
       <div class="auth-icon" data-icon="lock"></div>
-      <h1>Sign in to Console.</h1>
-      <p>Authenticate with AWS Control Plane credentials to enter the Checkmate operations console.</p>
+      <h1 id="authHeading">Sign in to Console.</h1>
+      <p id="authSubheading">Authenticate with AWS Control Plane credentials to enter the Checkmate operations console.</p>
       <div class="auth-badge">
         <span class="dot"></span> AWS DynamoDB · us-east-1
       </div>
     </div>
 
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="tabLogin" data-mode="login">Sign In</button>
+      <button type="button" class="auth-tab" id="tabRegister" data-mode="register">Create Account</button>
+    </div>
+
     <form class="auth-form" id="loginForm">
+      <div class="auth-field" id="nameFieldWrap" style="display: none;">
+        <label for="authName">Operator Full Name</label>
+        <input type="text" id="authName" placeholder="e.g. Suhas Hanamannavar" autocomplete="name">
+      </div>
+
       <div class="auth-field">
         <label for="authEmail">Operator Email</label>
-        <input type="email" id="authEmail" value="webofjee@gmail.com" required autocomplete="username">
+        <input type="email" id="authEmail" placeholder="operator@company.com" required autocomplete="username">
       </div>
 
       <div class="auth-field">
         <label for="authPassword">Access Secret</label>
-        <input type="password" id="authPassword" value="Suhas@2007" required autocomplete="current-password">
+        <input type="password" id="authPassword" placeholder="••••••••" required autocomplete="current-password">
       </div>
 
       <button type="submit" class="auth-btn" id="loginBtn">
-        <span data-icon="bolt"></span> Enter Console
+        <span data-icon="bolt"></span> <span id="btnLabel">Enter Console</span>
       </button>
 
       <div class="auth-msg" id="authMsg"></div>
+
+      <div class="auth-helper" id="demoAdminHint">
+        <span>Evaluating? <a id="fillDemoBtn">Quick-fill root admin credentials</a></span>
+      </div>
     </form>
 
     <div class="auth-foot">
@@ -241,16 +296,67 @@
     "arrow-left": '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg>'
   };
 
-  document.querySelectorAll("[data-icon]").forEach(function (el) {
-    var k = el.getAttribute("data-icon");
-    if (ICONS[k]) el.innerHTML = ICONS[k];
-  });
+  function renderIcons() {
+    document.querySelectorAll("[data-icon]").forEach(function (el) {
+      var k = el.getAttribute("data-icon");
+      if (ICONS[k]) el.innerHTML = ICONS[k];
+    });
+  }
+  renderIcons();
 
   var form = document.getElementById("loginForm");
   var emailEl = document.getElementById("authEmail");
   var passEl = document.getElementById("authPassword");
+  var nameEl = document.getElementById("authName");
+  var nameWrap = document.getElementById("nameFieldWrap");
   var msgEl = document.getElementById("authMsg");
   var btnEl = document.getElementById("loginBtn");
+  var btnLabel = document.getElementById("btnLabel");
+  var headingEl = document.getElementById("authHeading");
+  var subheadingEl = document.getElementById("authSubheading");
+  var tabLogin = document.getElementById("tabLogin");
+  var tabRegister = document.getElementById("tabRegister");
+  var fillDemoBtn = document.getElementById("fillDemoBtn");
+
+  var currentMode = "login";
+
+  function setMode(mode) {
+    currentMode = mode;
+    msgEl.className = "auth-msg";
+    msgEl.style.display = "none";
+
+    if (mode === "register") {
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      nameWrap.style.display = "block";
+      nameEl.required = true;
+      headingEl.textContent = "Create Operator Account.";
+      subheadingEl.textContent = "Provision a new verified identity in the AWS DynamoDB control plane.";
+      btnLabel.textContent = "Register & Enter Console";
+    } else {
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      nameWrap.style.display = "none";
+      nameEl.required = false;
+      headingEl.textContent = "Sign in to Console.";
+      subheadingEl.textContent = "Authenticate with AWS Control Plane credentials to enter the Checkmate operations console.";
+      btnLabel.textContent = "Enter Console";
+    }
+    renderIcons();
+  }
+
+  tabLogin.addEventListener("click", function () { setMode("login"); });
+  tabRegister.addEventListener("click", function () { setMode("register"); });
+
+  if (fillDemoBtn) {
+    fillDemoBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      setMode("login");
+      emailEl.value = "webofjee@gmail.com";
+      passEl.value = "Suhas@2007";
+      emailEl.focus();
+    });
+  }
 
   var params = new URLSearchParams(window.location.search);
   var redirectTarget = params.get("redirect") || "console.html";
@@ -271,27 +377,38 @@
     e.preventDefault();
     var email = emailEl.value.trim().toLowerCase();
     var password = passEl.value.trim();
+    var name = nameEl.value.trim();
 
     msgEl.className = "auth-msg";
     msgEl.style.display = "none";
     btnEl.disabled = true;
-    btnEl.innerHTML = "Authenticating with AWS…";
+    btnLabel.textContent = currentMode === "register" ? "Provisioning in AWS DynamoDB…" : "Authenticating with AWS…";
+
+    var payload = {
+      action: currentMode,
+      email: email,
+      password: password
+    };
+    if (currentMode === "register") {
+      payload.name = name;
+    }
 
     try {
       var res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "login", email: email, password: password })
+        body: JSON.stringify(payload)
       });
       var data = await res.json();
 
       if (data.ok) {
         msgEl.className = "auth-msg success";
-        msgEl.textContent = "Verified via " + data.source + " · Launching console…";
+        var actionText = currentMode === "register" ? "Account created in " : "Verified via ";
+        msgEl.textContent = actionText + data.source + " · Launching console…";
         localStorage.setItem("cm_auth_session", JSON.stringify({
           email: email,
-          name: data.user.name || "Suhas Hanamannavar",
-          role: data.user.role || "admin",
+          name: data.user.name || name || "Operator",
+          role: data.user.role || "operator",
           token: data.token,
           time: Date.now()
         }));
@@ -321,13 +438,12 @@
         return;
       }
       msgEl.className = "auth-msg error";
-      msgEl.textContent = "Invalid email or password.";
+      msgEl.textContent = err.message || "Failed to connect to authentication service.";
     }
 
     btnEl.disabled = false;
-    btnEl.innerHTML = '<span data-icon="bolt"></span> Enter Console';
-    var boltIcon = btnEl.querySelector("[data-icon='bolt']");
-    if (boltIcon && ICONS.bolt) boltIcon.innerHTML = ICONS.bolt;
+    btnLabel.textContent = currentMode === "register" ? "Register & Enter Console" : "Enter Console";
+    renderIcons();
   });
 })();
 </script>
