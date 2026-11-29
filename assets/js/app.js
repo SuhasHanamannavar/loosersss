@@ -208,18 +208,39 @@
     });
   });
 
-  /* ---------------- Topbar Auth & Sync Status ---------------- */
-  var syncStatus = document.querySelector(".sync-status");
-  if (syncStatus && authSession) {
-    syncStatus.innerHTML = '<span class="dot" style="background:#28c840"></span>' + (authSession.email || 'AWS DynamoDB') + ' · us-east-1';
+  /* ---------------- Topbar Auth & Workspace Status ---------------- */
+  function updateWorkspaceUI() {
+    var sideOrg = document.querySelector(".side-org");
+    if (sideOrg && authSession) {
+      var orgName = authSession.company || (authSession.name ? authSession.name + "'s Workspace" : "Company Workspace");
+      sideOrg.innerHTML = '<span data-icon="building"></span>' + orgName + '<span class="chev" data-icon="chevron-down"></span>';
+      var bIcon = sideOrg.querySelector("[data-icon='building']");
+      if (bIcon && ICONS.building) bIcon.innerHTML = ICONS.building;
+      var cIcon = sideOrg.querySelector("[data-icon='chevron-down']");
+      if (cIcon && ICONS["chevron-down"]) cIcon.innerHTML = ICONS["chevron-down"];
+    }
+
+    var syncStatus = document.querySelector(".sync-status");
+    if (syncStatus && authSession) {
+      var orgLabel = authSession.company ? (authSession.company + ' · ' + authSession.email) : (authSession.email || 'AWS DynamoDB');
+      syncStatus.innerHTML = '<span class="dot" style="background:#28c840"></span>' + orgLabel + ' · us-east-1';
+    }
   }
+  updateWorkspaceUI();
 
   async function syncPost(action, data) {
     try {
+      var headers = { "Content-Type": "application/json" };
+      if (authSession && authSession.token) {
+        headers["Authorization"] = "Bearer " + authSession.token;
+      }
+      if (authSession && authSession.tenantId) {
+        headers["x-checkmate-tenant"] = authSession.tenantId;
+      }
       var res = await fetch("/api/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: action, data: data })
+        headers: headers,
+        body: JSON.stringify({ action: action, data: data, tenantId: authSession ? authSession.tenantId : "" })
       });
       return await res.json();
     } catch (e) {
@@ -230,7 +251,15 @@
 
   async function fetchStateFromAWS() {
     try {
-      var res = await fetch("/api/sync");
+      var headers = { "Content-Type": "application/json" };
+      if (authSession && authSession.token) {
+        headers["Authorization"] = "Bearer " + authSession.token;
+      }
+      if (authSession && authSession.tenantId) {
+        headers["x-checkmate-tenant"] = authSession.tenantId;
+      }
+      var queryUrl = "/api/sync" + (authSession && authSession.tenantId ? "?tenantId=" + encodeURIComponent(authSession.tenantId) : "");
+      var res = await fetch(queryUrl, { headers: headers });
       if (res.ok) {
         var data = await res.json();
         if (data.ok) {
@@ -243,9 +272,7 @@
           REGISTRY.forEach(function (r) { if (r.actor) disabled[r.actor] = true; });
           persistDisabled();
 
-          if (syncStatus && authSession) {
-            syncStatus.innerHTML = '<span class="dot" style="background:#28c840"></span>' + (authSession.email || 'AWS DynamoDB') + ' · us-east-1';
-          }
+          updateWorkspaceUI();
           renderAllViews();
           return;
         }
@@ -253,6 +280,8 @@
     } catch (e) {
       console.warn("Direct AWS sync not available, operating in clean local mode", e);
     }
+    renderAllViews();
+  }
     renderAllViews();
   }
 
@@ -1009,15 +1038,22 @@
       var envEl = document.getElementById("keyEnv");
       var name = (nameEl ? nameEl.value : "").trim() || "Engineering Workspace Key";
       var env = envEl ? envEl.value : "live";
-      var tenant = (authSession && authSession.email) ? authSession.email : "company-tenant";
+      var tenant = (authSession && authSession.tenantId) ? authSession.tenantId : ((authSession && authSession.email) ? authSession.email : "company-tenant");
 
       generateKeyBtn.disabled = true;
       generateKeyBtn.innerHTML = "Generating in AWS…";
 
       try {
+        var keyHeaders = { "Content-Type": "application/json" };
+        if (authSession && authSession.token) {
+          keyHeaders["Authorization"] = "Bearer " + authSession.token;
+        }
+        if (authSession && authSession.tenantId) {
+          keyHeaders["x-checkmate-tenant"] = authSession.tenantId;
+        }
         var res = await fetch("/api/keys", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: keyHeaders,
           body: JSON.stringify({ name: name, env: env, tenantId: tenant })
         });
         var data = await res.json();

@@ -180,7 +180,8 @@ module.exports = async function handler(req, res) {
       devices: deviceLabel,
       status: 'trusted',
       since: dateStr,
-      last: `${timeStr} UTC (active)`
+      last: `${timeStr} UTC (active)`,
+      tenantId: tenantId
     };
 
     if (client) {
@@ -190,7 +191,8 @@ module.exports = async function handler(req, res) {
           TableName: DATA_TABLE,
           Item: {
             PK: { S: 'CHECKMATE#ACTOR' },
-            SK: { S: actorId },
+            SK: { S: `${tenantId}#${actorId}` },
+            tenantId: { S: tenantId },
             data: { S: JSON.stringify(actorData) },
             updated_at: { S: now }
           }

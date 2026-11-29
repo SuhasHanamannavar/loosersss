@@ -242,6 +242,11 @@
     </div>
 
     <form class="auth-form" id="loginForm">
+      <div class="auth-field" id="companyFieldWrap" style="display: none;">
+        <label for="authCompany">Company / Organization Name</label>
+        <input type="text" id="authCompany" placeholder="e.g. Acme Semiconductors" autocomplete="organization">
+      </div>
+
       <div class="auth-field" id="nameFieldWrap" style="display: none;">
         <label for="authName">Operator Full Name</label>
         <input type="text" id="authName" placeholder="e.g. Suhas Hanamannavar" autocomplete="name">
@@ -292,6 +297,8 @@
   var passEl = document.getElementById("authPassword");
   var nameEl = document.getElementById("authName");
   var nameWrap = document.getElementById("nameFieldWrap");
+  var companyEl = document.getElementById("authCompany");
+  var companyWrap = document.getElementById("companyFieldWrap");
   var msgEl = document.getElementById("authMsg");
   var btnEl = document.getElementById("loginBtn");
   var btnLabel = document.getElementById("btnLabel");
@@ -310,14 +317,18 @@
     if (mode === "register") {
       tabRegister.classList.add("active");
       tabLogin.classList.remove("active");
+      companyWrap.style.display = "block";
+      companyEl.required = true;
       nameWrap.style.display = "block";
       nameEl.required = true;
-      headingEl.textContent = "Create Operator Account.";
-      subheadingEl.textContent = "Provision a new verified identity in the AWS DynamoDB control plane.";
-      btnLabel.textContent = "Register & Enter Console";
+      headingEl.textContent = "Register Company Workspace.";
+      subheadingEl.textContent = "Provision a dedicated zero-trust tenant and API key in the AWS Control Plane.";
+      btnLabel.textContent = "Create Workspace & Enter";
     } else {
       tabLogin.classList.add("active");
       tabRegister.classList.remove("active");
+      companyWrap.style.display = "none";
+      companyEl.required = false;
       nameWrap.style.display = "none";
       nameEl.required = false;
       headingEl.textContent = "Sign in to Console.";
@@ -350,11 +361,12 @@
     var email = emailEl.value.trim().toLowerCase();
     var password = passEl.value.trim();
     var name = nameEl.value.trim();
+    var company = companyEl.value.trim();
 
     msgEl.className = "auth-msg";
     msgEl.style.display = "none";
     btnEl.disabled = true;
-    btnLabel.textContent = currentMode === "register" ? "Provisioning in AWS DynamoDB…" : "Authenticating with AWS…";
+    btnLabel.textContent = currentMode === "register" ? "Provisioning Company in AWS…" : "Authenticating with AWS…";
 
     var payload = {
       action: currentMode,
@@ -363,6 +375,7 @@
     };
     if (currentMode === "register") {
       payload.name = name;
+      payload.company = company;
     }
 
     try {
@@ -375,12 +388,14 @@
 
       if (data.ok) {
         msgEl.className = "auth-msg success";
-        var actionText = currentMode === "register" ? "Account created in " : "Verified via ";
+        var actionText = currentMode === "register" ? "Workspace created in " : "Verified via ";
         msgEl.textContent = actionText + data.source + " · Launching console…";
         localStorage.setItem("cm_auth_session", JSON.stringify({
           email: email,
           name: data.user.name || name || "Operator",
-          role: data.user.role || "operator",
+          company: data.user.company || company || "Company Workspace",
+          tenantId: data.user.tenantId || "default",
+          role: data.user.role || "admin",
           token: data.token,
           time: Date.now()
         }));
