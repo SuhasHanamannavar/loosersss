@@ -1,4 +1,4 @@
-/* CHECKMATE app console — shared shell, AWS DynamoDB sync, and zero-trust verification.
+/* CHECKMATE app console — shared shell, Sovereign Control Plane sync, and zero-trust verification.
    Every dashboard renders empty until real records are provisioned or evaluated.
    Mirrors control plane operations: setup / read / revoke / protected_read / audit. */
 (function () {
@@ -222,8 +222,8 @@
 
     var syncStatus = document.querySelector(".sync-status");
     if (syncStatus && authSession) {
-      var orgLabel = authSession.company ? (authSession.company + ' · ' + authSession.email) : (authSession.email || 'AWS DynamoDB');
-      syncStatus.innerHTML = '<span class="dot" style="background:#28c840"></span>' + orgLabel + ' · us-east-1';
+      var orgLabel = authSession.company ? (authSession.company + ' · ' + authSession.email) : (authSession.email || 'Checkmate Control Plane');
+      syncStatus.innerHTML = '<span class="dot" style="background:#28c840"></span>' + orgLabel + ' · sovereign';
     }
   }
   updateWorkspaceUI();
@@ -569,7 +569,7 @@
       updateSidebarCounts();
       updateStatsCards();
 
-      toast("Identity provisioned: @" + id + " · committed to AWS DynamoDB");
+      toast("Identity provisioned: @" + id + " · committed to Checkmate Control Plane");
       await syncPost("provision_actor", newActor);
     });
   }
@@ -633,7 +633,7 @@
 
       renderAssets();
       updateStatsCards();
-      toast("Asset sealed: " + id + " · registered in AWS DynamoDB");
+      toast("Asset sealed: " + id + " · registered in Checkmate Control Plane");
       await syncPost("register_asset", newAsset);
     });
   }
@@ -678,7 +678,7 @@
       await syncPost("log_audit", auditRecord);
     }
     renderAllViews();
-    toast(id + " · identity_disabled committed to AWS DynamoDB");
+    toast(id + " · identity_disabled committed to Checkmate Control Plane");
   }
 
   async function restoreActor(id) {
@@ -703,12 +703,12 @@
     };
     AUDIT.unshift(auditRecord);
     renderAllViews();
-    toast("Identity @" + id + " restored · unsealed in AWS DynamoDB");
+    toast("Identity @" + id + " restored · unsealed in Checkmate Control Plane");
 
     try {
       await syncPost("restore_actor", { id: id, actor: id });
     } catch (e) {
-      console.warn("Could not sync restore to DynamoDB:", e);
+      console.warn("Could not sync restore to control plane:", e);
     }
   }
 
@@ -925,7 +925,7 @@
       AUDIT.unshift(auditRecord);
       await syncPost("log_audit", auditRecord);
       renderAllViews();
-      toast("Encapsulation completed · decision logged to AWS DynamoDB");
+      toast("Encapsulation completed · decision logged to Checkmate Control Plane");
     });
   }
 
@@ -978,7 +978,7 @@
               if (k.id === id) k.status = "ACTIVE";
             });
             renderKeys();
-            toast("API key restored to ACTIVE in AWS DynamoDB");
+            toast("API key restored to ACTIVE in Checkmate Control Plane");
           }
         } catch (e) {
           toast("Error restoring key");
@@ -1021,7 +1021,7 @@
               if (k.id === id) k.status = "REVOKED";
             });
             renderKeys();
-            toast("API key revoked in AWS DynamoDB");
+            toast("API key revoked in Checkmate Control Plane");
           }
         } catch (e) {
           toast("Error revoking key");
@@ -1041,7 +1041,7 @@
       var tenant = (authSession && authSession.tenantId) ? authSession.tenantId : ((authSession && authSession.email) ? authSession.email : "company-tenant");
 
       generateKeyBtn.disabled = true;
-      generateKeyBtn.innerHTML = "Generating in AWS…";
+      generateKeyBtn.innerHTML = "Generating…";
 
       try {
         var keyHeaders = { "Content-Type": "application/json" };
@@ -1094,7 +1094,7 @@
             }
           }
 
-          toast("Active key created & stored in AWS DynamoDB");
+          toast("Active key created & stored in Checkmate Control Plane");
         } else {
           toast(data.error || "Failed to generate key");
         }
@@ -1142,7 +1142,7 @@
       KEYS = [];
       await syncPost("reset_state", {});
       renderAllViews();
-      toast("Workspace state cleared · DynamoDB reset");
+      toast("Workspace state cleared · Sovereign store reset");
     });
   }
 
@@ -1165,16 +1165,16 @@
         '  <div class="modal-head">' +
         '    <div>' +
         '      <h3>Operator Profile</h3>' +
-        '      <p>Authenticated AWS Control Plane Session</p>' +
+        '      <p>Authenticated Sovereign Control Plane Session</p>' +
         '    </div>' +
         '    <button class="modal-close" type="button" id="cmProfileClose" data-icon="close"></button>' +
         '  </div>' +
         '  <div class="modal-body">' +
         '    <div class="fact-grid">' +
-        '      <div class="fact"><div class="k">Name</div><div class="v" id="profName">' + (authSession && authSession.name || "Suhas Hanamannavar") + '</div></div>' +
-        '      <div class="fact"><div class="k">Email</div><div class="v" id="profEmail">' + (authSession && authSession.email || "webofjee@gmail.com") + '</div></div>' +
+        '      <div class="fact"><div class="k">Name</div><div class="v" id="profName">' + (authSession && authSession.name || "Operator") + '</div></div>' +
+        '      <div class="fact"><div class="k">Email</div><div class="v" id="profEmail">' + (authSession && authSession.email || "operator@company.com") + '</div></div>' +
         '      <div class="fact"><div class="k">Role</div><div class="v" id="profRole">' + (authSession && authSession.role || "admin") + '</div></div>' +
-        '      <div class="fact"><div class="k">AWS Provider</div><div class="v">AWS DynamoDB (us-east-1)</div></div>' +
+        '      <div class="fact"><div class="k">Storage Mode</div><div class="v">Checkmate Sovereign Store</div></div>' +
         '    </div>' +
         '  </div>' +
         '  <div class="modal-foot">' +
@@ -1208,6 +1208,6 @@
     document.body.style.overflow = "hidden";
   }
 
-  // Connect to AWS DynamoDB
+  // Sync state from Checkmate Sovereign Control Plane
   fetchStateFromAWS();
 })();

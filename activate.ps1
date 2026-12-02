@@ -105,7 +105,7 @@ if (-not (Test-Path $CursorRulesPath)) {
 }
 
 Write-Host ""
-Write-Host "  STATUS:         ACTIVE (Verified in AWS DynamoDB)" -ForegroundColor Green
+Write-Host "  STATUS:         ACTIVE (Verified by Checkmate Control Plane)" -ForegroundColor Green
 Write-Host "  IDENTITY:       @$($Response.actor) ($HostName)" -ForegroundColor Green
 Write-Host "  ROSTER:         Registered in Checkmate Console -> Identities" -ForegroundColor Green
 Write-Host "  TENANT:         $($Response.tenantId)" -ForegroundColor White

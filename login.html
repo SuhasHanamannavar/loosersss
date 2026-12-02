@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Checkmate · Control Plane Authentication</title>
-  <meta name="description" content="Sign in to the Checkmate control plane with AWS DynamoDB credentials.">
+  <meta name="description" content="Sign in to the Checkmate Sovereign Control Plane.">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -230,9 +230,9 @@
     <div class="auth-head">
       <div class="auth-icon" data-icon="lock"></div>
       <h1 id="authHeading">Sign in to Console.</h1>
-      <p id="authSubheading">Authenticate with AWS Control Plane credentials to enter the Checkmate operations console.</p>
+      <p id="authSubheading">Authenticate with Checkmate Control Plane credentials to enter the operations console.</p>
       <div class="auth-badge">
-        <span class="dot"></span> AWS DynamoDB · us-east-1
+        <span class="dot"></span> Checkmate Sovereign Store
       </div>
     </div>
 
@@ -322,7 +322,7 @@
       nameWrap.style.display = "block";
       nameEl.required = true;
       headingEl.textContent = "Register Company Workspace.";
-      subheadingEl.textContent = "Provision a dedicated zero-trust tenant and API key in the AWS Control Plane.";
+      subheadingEl.textContent = "Provision a dedicated zero-trust tenant and API key in the Checkmate Control Plane.";
       btnLabel.textContent = "Create Workspace & Enter";
     } else {
       tabLogin.classList.add("active");
@@ -332,7 +332,7 @@
       nameWrap.style.display = "none";
       nameEl.required = false;
       headingEl.textContent = "Sign in to Console.";
-      subheadingEl.textContent = "Authenticate with AWS Control Plane credentials to enter the Checkmate operations console.";
+      subheadingEl.textContent = "Authenticate with Checkmate Control Plane credentials to enter the operations console.";
       btnLabel.textContent = "Enter Console";
     }
     renderIcons();
@@ -366,7 +366,7 @@
     msgEl.className = "auth-msg";
     msgEl.style.display = "none";
     btnEl.disabled = true;
-    btnLabel.textContent = currentMode === "register" ? "Provisioning Company in AWS…" : "Authenticating with AWS…";
+    btnLabel.textContent = currentMode === "register" ? "Provisioning Company Workspace…" : "Authenticating…";
 
     var payload = {
       action: currentMode,
