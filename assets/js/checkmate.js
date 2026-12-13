@@ -286,10 +286,8 @@
         }
       }
     } catch (e) {
-      console.warn("Direct AWS sync not available, operating in clean local mode", e);
+      console.warn("Direct sync not available, operating in clean local mode", e);
     }
-    renderAllViews();
-  }
     renderAllViews();
   }
 
