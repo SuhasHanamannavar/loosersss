@@ -260,6 +260,14 @@
       }
       var queryUrl = "/api/sync" + (authSession && authSession.tenantId ? "?tenantId=" + encodeURIComponent(authSession.tenantId) : "");
       var res = await fetch(queryUrl, { headers: headers });
+      if (res.status === 401) {
+        try {
+          localStorage.removeItem("cm_auth_session");
+          sessionStorage.removeItem("cm_auth_session");
+        } catch (e) {}
+        window.location.replace("login.html?redirect=" + encodeURIComponent(location.pathname.split("/").pop() || "console.html"));
+        return;
+      }
       if (res.ok) {
         var data = await res.json();
         if (data.ok) {
@@ -967,9 +975,12 @@
         b.disabled = true;
         b.textContent = "Restoring…";
         try {
+          var rHeaders = { "Content-Type": "application/json" };
+          if (authSession && authSession.token) rHeaders["Authorization"] = "Bearer " + authSession.token;
+          if (authSession && authSession.tenantId) rHeaders["x-checkmate-tenant"] = authSession.tenantId;
           var res = await fetch("/api/keys", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: rHeaders,
             body: JSON.stringify({ action: "restore", id: id })
           });
           var data = await res.json();
@@ -1010,9 +1021,12 @@
         b.disabled = true;
         b.textContent = "Revoking…";
         try {
+          var kHeaders = { "Content-Type": "application/json" };
+          if (authSession && authSession.token) kHeaders["Authorization"] = "Bearer " + authSession.token;
+          if (authSession && authSession.tenantId) kHeaders["x-checkmate-tenant"] = authSession.tenantId;
           var res = await fetch("/api/keys", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: kHeaders,
             body: JSON.stringify({ action: "revoke", id: id })
           });
           var data = await res.json();
